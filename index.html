@@ -1,0 +1,784 @@
+<title>ফ্রি সিকিউরিটি টুলকিট</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="বাংলা ভাষার ফ্রি ও ওপেন সোর্স সিকিউরিটি টুল। পাসওয়ার্ড স্ট্রেংথ চেকার (এন্ট্রপি ও ক্র্যাক টাইম সহ, স্ট্রং পাসওয়ার্ড জেনারেটর) ফেক ওয়েবসাইট বা ফিশিং লিংক চেকার এবং স্ক্যাম এসএমএস বা মেসেজ চেকার। সবকিছু ব্রাউজারেই চলে, কোনো ডেটা সার্ভারে যায় না। Password strength checker and phishing URL checker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout: a single left-aligned column, a tab strip under the header, one working panel at a time. */
+:root{
+  --bg:#f2f4f1; --surface:#ffffff; --fg:#15201b; --muted:#566860; --line:#d3dcd6;
+  --accent:#0b7a5b; --accent-fg:#ffffff; --good:#0b7a5b; --warn:#a65b00; --bad:#b3261e;
+  --tint:#e6efe9;
+  --font-body:'Hind Siliguri',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d1411; --surface:#141d19; --fg:#e4eee8; --muted:#93a69b; --line:#263430;
+    --accent:#4fd1a0; --accent-fg:#06241a; --good:#4fd1a0; --warn:#f0b24a; --bad:#ff8a80;
+    --tint:#1a2722; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d1411; --surface:#141d19; --fg:#e4eee8; --muted:#93a69b; --line:#263430;
+  --accent:#4fd1a0; --accent-fg:#06241a; --good:#4fd1a0; --warn:#f0b24a; --bad:#ff8a80;
+  --tint:#1a2722; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--fg); font-family:var(--font-body); font-size:16px; line-height:1.65;
+  padding-block:28px 40px;
+  padding-left:max(16px, env(safe-area-inset-left, 0px));
+  padding-right:max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap{max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:20px}
+.eyebrow{font-family:var(--font-mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent)}
+h1{font-size:clamp(26px,6vw,36px); line-height:1.25; margin:6px 0 8px; font-weight:700; text-wrap:balance}
+.lead{color:var(--muted); margin:0; max-width:62ch}
+h2{font-size:19px; margin:0 0 4px; font-weight:600}
+h3{font-size:15px; margin:0 0 8px; font-weight:600}
+.tabs{display:flex; gap:4px; border-bottom:1px solid var(--line); flex-wrap:wrap}
+.tab{
+  font:inherit; font-weight:500; background:none; border:0; color:var(--muted); cursor:pointer;
+  padding:10px 14px; border-bottom:3px solid transparent; margin-bottom:-1px;
+}
+.tab[aria-selected="true"]{color:var(--fg); border-bottom-color:var(--accent)}
+.tab:focus-visible,.btn:focus-visible,input:focus-visible,.chip:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:10px; padding:20px; display:flex; flex-direction:column; gap:18px; min-width:0}
+.sub{color:var(--muted); margin:0; font-size:15px}
+label{font-weight:600; font-size:15px; display:block; margin-bottom:6px}
+.row{display:flex; gap:8px; flex-wrap:wrap; align-items:stretch}
+.row > input{flex:1 1 220px; min-width:0}
+input[type="text"],input[type="password"],input[type="url"]{
+  font-family:var(--font-mono); font-size:15px; color:var(--fg); background:var(--bg);
+  border:1px solid var(--line); border-radius:8px; padding:11px 12px; width:100%;
+}
+.btn{
+  font:inherit; font-weight:600; font-size:15px; cursor:pointer; border-radius:8px; padding:10px 16px;
+  border:1px solid var(--line); background:var(--surface); color:var(--fg);
+}
+.btn.primary{background:var(--accent); color:var(--accent-fg); border-color:var(--accent)}
+.btn:hover{filter:brightness(.96)}
+.note{font-size:14px; color:var(--muted); background:var(--tint); border-radius:8px; padding:10px 12px; margin:0}
+.meter{display:grid; grid-template-columns:repeat(5,1fr); gap:6px}
+.meter i{height:8px; border-radius:4px; background:var(--line); display:block}
+.meter i.on{background:var(--lvl)}
+.verdict{display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap}
+.verdict strong{font-size:22px; color:var(--lvl,var(--fg))}
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px}
+.stat{border:1px solid var(--line); border-radius:8px; padding:10px 12px}
+.stat span{display:block; font-size:13px; color:var(--muted)}
+.stat b{font-size:18px; font-weight:600; font-variant-numeric:tabular-nums}
+ul.checks{list-style:none; margin:0; padding:0; display:grid; gap:6px}
+ul.checks li{display:flex; gap:10px; align-items:flex-start; font-size:15px}
+.mark{font-family:var(--font-mono); font-weight:600; width:1.2em; flex:none}
+li.ok .mark{color:var(--good)} li.no .mark{color:var(--bad)}
+li.no{color:var(--fg)} li.ok{color:var(--muted)}
+.gen{border-top:1px dashed var(--line); padding-top:18px; display:flex; flex-direction:column; gap:10px}
+.genout{font-family:var(--font-mono); font-size:16px; word-break:break-all; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:11px 12px; flex:1 1 220px; min-width:0}
+.lenrow{display:flex; align-items:center; gap:12px; font-size:15px}
+.lenrow input{flex:1; min-width:0; accent-color:var(--accent)}
+.chips{display:flex; flex-wrap:wrap; gap:8px; align-items:center}
+.chips small{color:var(--muted); font-size:13px}
+.chip{font-family:var(--font-mono); font-size:12.5px; background:var(--bg); color:var(--fg); border:1px solid var(--line); border-radius:999px; padding:5px 11px; cursor:pointer; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.result{display:flex; flex-direction:column; gap:16px}
+.vcard{border:1px solid var(--line); border-left:6px solid var(--lvl); border-radius:8px; padding:14px 16px; display:flex; flex-direction:column; gap:8px}
+.vcard strong{font-size:20px; color:var(--lvl)}
+.bar{height:8px; background:var(--line); border-radius:4px; overflow:hidden}
+.bar i{display:block; height:100%; background:var(--lvl); width:var(--w)}
+.anat{font-family:var(--font-mono); font-size:14px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:12px; overflow-x:auto; white-space:nowrap}
+.anat .proto{color:var(--muted)} .anat .sub{color:var(--muted)} .anat .reg{font-weight:600; color:var(--fg); background:var(--tint); padding:1px 4px; border-radius:4px; font-size:inherit} .anat .path{color:var(--muted)}
+.legend{font-size:13px; color:var(--muted); margin:6px 0 0}
+.finds{list-style:none; margin:0; padding:0; display:grid; gap:10px}
+.finds li{display:grid; grid-template-columns:auto 1fr; gap:4px 10px; align-items:baseline}
+.pill{font-size:12px; font-weight:600; padding:2px 9px; border-radius:999px; border:1px solid currentColor; white-space:nowrap}
+.pill.high{color:var(--bad)} .pill.mid{color:var(--warn)} .pill.low{color:var(--muted)} .pill.ok{color:var(--good)}
+.finds b{font-weight:600}
+.finds p{grid-column:2; margin:0; color:var(--muted); font-size:14.5px}
+footer{font-size:13.5px; color:var(--muted); border-top:1px solid var(--line); padding-top:14px; display:grid; gap:4px}
+.credit{display:grid; gap:4px; margin-top:12px; color:var(--fg)}
+.credit b{font-family:var(--font-mono); font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent); font-weight:600}
+.credit strong{font-size:24px; line-height:1.3; font-weight:700}
+.credit span{font-size:18px; line-height:1.5; font-weight:500; word-break:break-word}
+.credit .why{margin:4px 0 0; font-size:14.5px; line-height:1.6; color:var(--muted); max-width:60ch}
+.opt{display:flex; align-items:center; gap:8px; font-weight:400; font-size:15px; margin:0; cursor:pointer}
+.opt input{accent-color:var(--accent); width:18px; height:18px}
+textarea{font-family:var(--font-body); font-size:15px; line-height:1.6; color:var(--fg); background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:11px 12px; width:100%; resize:vertical; min-height:110px}
+textarea:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.links{display:grid; gap:10px}
+.linkrow{display:grid; gap:4px; border:1px solid var(--line); border-radius:8px; padding:10px 12px; min-width:0}
+.linkrow code{font-family:var(--font-mono); font-size:13.5px; word-break:break-all}
+.linkrow .top{display:flex; gap:10px; align-items:baseline; flex-wrap:wrap}
+.linkrow p{margin:0; color:var(--muted); font-size:14px}
+@media (prefers-reduced-motion:no-preference){.bar i,.meter i{transition:background .2s, width .25s}}
+</style>
+
+<main class="wrap">
+  <header>
+    <div class="eyebrow">Open source · Free · Browser-only</div>
+    <h1>ফ্রি সিকিউরিটি টুলকিট</h1>
+    <p class="lead">সাধারণ মানুষের জন্য তিনটি ছোট টুল: পাসওয়ার্ড কতটা শক্ত তা যাচাই করুন, সন্দেহজনক লিংক পরীক্ষা করুন, আর ভুয়া এসএমএস বা মেসেজ চিনে নিন। সবকিছু আপনার ব্রাউজারেই চলে।</p>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="টুল বাছাই">
+    <button class="tab" role="tab" id="tab-pw" aria-selected="true" aria-controls="panel-pw">পাসওয়ার্ড চেকার</button>
+    <button class="tab" role="tab" id="tab-url" aria-selected="false" aria-controls="panel-url">ফেক ওয়েবসাইট চেকার</button>
+    <button class="tab" role="tab" id="tab-msg" aria-selected="false" aria-controls="panel-msg">স্ক্যাম মেসেজ চেকার</button>
+  </div>
+
+  <!-- Password tool -->
+  <section class="panel" id="panel-pw" role="tabpanel" aria-labelledby="tab-pw">
+    <div>
+      <h2>পাসওয়ার্ড স্ট্রেংথ চেকার</h2>
+      <p class="sub">লেখার সাথে সাথে ফলাফল বদলাবে।</p>
+    </div>
+    <div>
+      <label for="pw">পাসওয়ার্ড লিখুন</label>
+      <div class="row">
+        <input type="password" id="pw" autocomplete="off" spellcheck="false" placeholder="এখানে টাইপ করুন">
+        <button class="btn" id="toggle" type="button" aria-pressed="false">দেখান</button>
+      </div>
+    </div>
+    <p class="note">আপনার পাসওয়ার্ড কোথাও পাঠানো বা সেভ করা হয় না। হিসাব পুরোটাই এই পেজের ভেতরে হয়। তবুও নিজের আসল পাসওয়ার্ড যাচাই না করে, অনুরূপ একটি পাসওয়ার্ড দিয়ে দেখাই ভালো অভ্যাস।</p>
+    <div id="pwResult" style="--lvl:var(--muted)">
+      <div class="meter" id="meter"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="verdict" style="margin-top:12px">
+        <strong id="pwLabel">পাসওয়ার্ড লিখলে ফলাফল দেখা যাবে</strong>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>দৈর্ঘ্য</span><b id="sLen">০</b></div>
+      <div class="stat"><span>এন্ট্রপি (আনুমানিক)</span><b id="sBits">০ বিট</b></div>
+      <div class="stat"><span>অনলাইন লগইনে ভাঙতে</span><b id="sT1">-</b></div>
+      <div class="stat"><span>ধীর হ্যাশ ফাঁসে ভাঙতে</span><b id="sT2">-</b></div>
+      <div class="stat"><span>দ্রুত হ্যাশ ফাঁসে ভাঙতে</span><b id="sT3">-</b></div>
+    </div>
+    <p class="legend" style="margin-top:-8px">ক্র্যাক টাইমের তিন পরিস্থিতি: অনলাইন লগইন (প্রতি সেকেন্ডে প্রায় ১০০ চেষ্টা), ধীর হ্যাশে রাখা ডেটাবেস ফাঁস (প্রায় ১ লক্ষ চেষ্টা), আর দ্রুত হ্যাশে রাখা ডেটাবেস ফাঁস (প্রায় ১০০০ কোটি চেষ্টা)।</p>
+    <div>
+      <h3>যাচাইয়ের তালিকা</h3>
+      <ul class="checks" id="checks"></ul>
+    </div>
+    <div class="gen">
+      <h3>শক্তিশালী পাসওয়ার্ড বানান</h3>
+      <div class="lenrow">
+        <label for="glen" style="margin:0">দৈর্ঘ্য: <span id="glenv">16</span></label>
+        <input type="range" id="glen" min="8" max="40" value="16">
+      </div>
+      <label class="opt" for="gsym"><input type="checkbox" id="gsym" checked> বিশেষ চিহ্ন রাখুন (! @ # $)</label>
+      <div class="row">
+        <div class="genout" id="genout" aria-live="polite"></div>
+        <button class="btn" id="regen" type="button">নতুন বানান</button>
+        <button class="btn primary" id="copy" type="button">কপি</button>
+      </div>
+      <p class="legend" id="copymsg" style="margin:0"></p>
+      <p class="legend" id="genstat" style="margin:0"></p>
+    </div>
+  </section>
+
+  <!-- URL tool -->
+  <section class="panel" id="panel-url" role="tabpanel" aria-labelledby="tab-url" hidden>
+    <div>
+      <h2>ফেক ওয়েবসাইট ও ফিশিং লিংক চেকার</h2>
+      <p class="sub">লিংকটি কপি করে এখানে বসান, ওয়েবসাইটে ঢোকার দরকার নেই।</p>
+    </div>
+    <form id="urlForm" autocomplete="off">
+      <label for="url">লিংক (URL)</label>
+      <div class="row">
+        <input type="text" id="url" inputmode="url" spellcheck="false" placeholder="https://example.com/login">
+        <button class="btn primary" type="submit">পরীক্ষা করুন</button>
+      </div>
+    </form>
+    <div class="chips" id="chips"><small>উদাহরণ (নমুনা লিংক):</small></div>
+    <div class="result" id="urlResult" aria-live="polite"></div>
+    <p class="note">এই টুল শুধু লিংকের গঠন দেখে সন্দেহের লক্ষণ খোঁজে, সাইটটিতে ঢোকে না। তাই "সম্ভবত নিরাপদ" মানে গ্যারান্টি নয়। সন্দেহ থাকলে লিংকে ক্লিক না করে সরাসরি ব্রাউজারে অফিসিয়াল সাইটের ঠিকানা টাইপ করুন, আর কোনো ফর্মে পাসওয়ার্ড বা ওটিপি দেবেন না।</p>
+  </section>
+
+  <!-- Scam message tool -->
+  <section class="panel" id="panel-msg" role="tabpanel" aria-labelledby="tab-msg" hidden>
+    <div>
+      <h2>স্ক্যাম মেসেজ চেকার</h2>
+      <p class="sub">সন্দেহজনক এসএমএস, ইমেইল বা হোয়াটসঅ্যাপ মেসেজ পেস্ট করুন। ওটিপি চাওয়া, ভয় দেখানো, লটারির লোভ ও নকল লিংক ধরা হবে।</p>
+    </div>
+    <form id="msgForm" autocomplete="off">
+      <label for="msg">মেসেজের লেখা</label>
+      <textarea id="msg" rows="6" spellcheck="false" placeholder="মেসেজটি এখানে পেস্ট করুন"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn primary" type="submit">পরীক্ষা করুন</button>
+        <button class="btn" id="msgClear" type="button">মুছুন</button>
+      </div>
+    </form>
+    <div class="chips" id="msgChips"><small>উদাহরণ (নমুনা মেসেজ):</small></div>
+    <div class="result" id="msgResult" aria-live="polite"></div>
+    <p class="note">মেসেজের লেখা কোথাও পাঠানো হয় না। সন্দেহ হলে লিংকে ক্লিক করবেন না, কলে কোনো তথ্য বা ওটিপি দেবেন না, আর প্রতিষ্ঠানের অফিসিয়াল অ্যাপ বা ওয়েবসাইটে দেওয়া হেল্পলাইনে নিজে যোগাযোগ করে যাচাই করুন। টাকা হারিয়ে ফেললে দ্রুত সংশ্লিষ্ট প্রতিষ্ঠান ও পুলিশকে জানান।</p>
+  </section>
+
+  <footer>
+    <span>লাইসেন্স: MIT। ইচ্ছেমতো ব্যবহার, পরিবর্তন ও শেয়ার করা যাবে।</span>
+    <span>পুরো টুলটি একটিমাত্র HTML ফাইল, কোনো সার্ভার বা অ্যাকাউন্ট লাগে না।</span>
+    <div class="credit"><b>নির্মাতা</b><strong>মো সাখাওয়াত</strong><span>mdsakhaoyataislam@gmail.com</span><p class="why">এই ইমেইল দেওয়া হয়েছে যোগাযোগের জন্য। টুলে ভুল ফলাফল পেলে, কোনো সমস্যা হলে, পরামর্শ দিতে চাইলে বা প্রজেক্টে সাহায্য করতে চাইলে এখানে লিখুন।</p><span>Daulotpur-Bheramara Rd, Bheramara, Bangladesh</span></div>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  function el(tag, cls, text){ var e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+  function bn(n){ try{ return Number(n).toLocaleString('bn-BD'); }catch(e){ return String(n); } }
+
+  /* ---------- Tabs ---------- */
+  document.documentElement.lang = 'bn';
+  var tabs = [['tab-pw','panel-pw','password'],['tab-url','panel-url','link'],['tab-msg','panel-msg','message']];
+  function showTab(idx, focus){
+    tabs.forEach(function(q, k){
+      var on = k===idx;
+      var b = $(q[0]);
+      b.setAttribute('aria-selected', on?'true':'false');
+      b.tabIndex = on?0:-1;
+      $(q[1]).hidden = !on;
+    });
+    if(focus) $(tabs[idx][0]).focus();
+  }
+  tabs.forEach(function(p, idx){
+    $(p[0]).addEventListener('click', function(){
+      showTab(idx, false);
+      try{ location.hash = p[2]; }catch(e){}
+    });
+    $(p[0]).addEventListener('keydown', function(e){
+      var n = null;
+      if(e.key==='ArrowRight') n = (idx+1)%tabs.length;
+      else if(e.key==='ArrowLeft') n = (idx+tabs.length-1)%tabs.length;
+      if(n!==null){ e.preventDefault(); showTab(n, true); try{ location.hash = tabs[n][2]; }catch(err){} }
+    });
+  });
+  function fromHash(){
+    var h = '';
+    try{ h = location.hash.replace('#',''); }catch(e){}
+    for(var k=0;k<tabs.length;k++){ if(tabs[k][2]===h){ showTab(k,false); return; } }
+  }
+  window.addEventListener('hashchange', fromHash);
+  showTab(0,false);
+  fromHash();
+
+  /* ---------- Password checker ---------- */
+  var COMMON = ['password','password1','password123','passw0rd','123456','1234567','12345678','123456789','1234567890','12345','1234','123123','654321','111111','000000','7777777','696969','qwerty','qwerty123','qwertyuiop','abc123','abc12345','letmein','admin','admin123','welcome','welcome1','iloveyou','monkey','dragon','football','login','sunshine','princess','master','hello','freedom','whatever','trustno1','1q2w3e4r','1qaz2wsx','zaq12wsx','qazwsx','asdfgh','asdfghjkl','zxcvbn','changeme','secret','mypassword','default','guest','root','superman','batman','shadow','mustang','tiger','charlie','michael','jessica','google','google123','facebook','facebook123','bangladesh','bangla','bangla123','dhaka','dhaka123','bd1234','cricket','cricketer','shakib','tamim','allah','bismillah','islam','rahman','ahmed','hossain','mohammad','jannat','ami','tumi','bhalobasha','mobile','internet','india','pakistan','correcthorsebatterystaple'];
+  var ROWS = ['qwertyuiop','asdfghjkl','zxcvbnm','1234567890'];
+  function leet(s){ return s.replace(/0/g,'o').replace(/1/g,'l').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/7/g,'t').replace(/@/g,'a').replace(/\$/g,'s'); }
+  function hasSeq(s){
+    var l=s.toLowerCase(), i, k;
+    for(i=0;i+3<l.length;i++){
+      var a=l.charCodeAt(i),b=l.charCodeAt(i+1),c=l.charCodeAt(i+2),d=l.charCodeAt(i+3);
+      if(b-a===1&&c-b===1&&d-c===1) return true;
+      if(a-b===1&&b-c===1&&c-d===1) return true;
+    }
+    for(i=0;i+3<l.length;i++){
+      var w=l.slice(i,i+4);
+      for(k=0;k<ROWS.length;k++){
+        if(ROWS[k].indexOf(w)>-1 || ROWS[k].split('').reverse().join('').indexOf(w)>-1) return true;
+      }
+    }
+    return false;
+  }
+  function fmtTime(s){
+    if(s<1) return 'এক সেকেন্ডেরও কম';
+    if(s<60) return bn(Math.round(s))+' সেকেন্ড';
+    if(s<3600) return bn(Math.round(s/60))+' মিনিট';
+    if(s<86400) return bn(Math.round(s/3600))+' ঘণ্টা';
+    if(s<31536000) return bn(Math.round(s/86400))+' দিন';
+    var y=s/31536000;
+    if(y<1000) return bn(Math.round(y))+' বছর';
+    if(y<1e5) return bn(Math.round(y/1000))+' হাজার বছর';
+    if(y<1e7) return bn(Math.round(y/1e5))+' লক্ষ বছর';
+    if(y<1e12) return bn(Math.round(y/1e7))+' কোটি বছর';
+    return 'অকল্পনীয় দীর্ঘ সময়';
+  }
+  function analyze(pw){
+    var len = Array.from(pw).length;
+    var has = { lower:/[a-z]/.test(pw), upper:/[A-Z]/.test(pw), digit:/\d/.test(pw), symbol:/[^A-Za-z0-9]/.test(pw) };
+    var pool = (has.lower?26:0)+(has.upper?26:0)+(has.digit?10:0)+(has.symbol?33:0);
+    var uniq = new Set(Array.from(pw)).size;
+    var eff = uniq + 0.25*(len-uniq);
+    var bits = eff*Math.log2(Math.max(pool,2));
+    var lower = pw.toLowerCase().replace(/\s/g,''), norm = leet(lower);
+    var exact = COMMON.some(function(w){ return lower===w || norm===w; });
+    var contains = !exact && COMMON.some(function(w){ return w.length>=5 && (lower.indexOf(w)>-1 || norm.indexOf(w)>-1); });
+    var repeat = /(.)\1{2,}/.test(pw);
+    var seq = hasSeq(pw);
+    var year = /(19|20)\d\d/.test(pw);
+    if(exact) bits = Math.min(bits,10);
+    else if(contains){ bits = Math.max(0,bits-18); if(len<14) bits = Math.min(bits,35); }
+    if(seq) bits = Math.max(0,bits-8);
+    if(year) bits = Math.max(0,bits-10);
+    bits = Math.round(bits);
+    var level = bits<28?0 : bits<36?1 : bits<60?2 : bits<80?3 : 4;
+    var secs = Math.pow(2,bits)/2/1e10;
+    return { len:len, has:has, bits:bits, level:level, secs:secs, exact:exact, contains:contains, repeat:repeat, seq:seq };
+  }
+  var LEVELS = [
+    ['খুব দুর্বল','var(--bad)'],
+    ['দুর্বল','var(--bad)'],
+    ['মাঝারি','var(--warn)'],
+    ['শক্তিশালী','var(--good)'],
+    ['খুব শক্তিশালী','var(--good)']
+  ];
+  function renderPw(){
+    var pw = $('pw').value;
+    var box = $('pwResult');
+    var segs = $('meter').children;
+    var checks = $('checks');
+    checks.textContent = '';
+    if(!pw){
+      box.style.setProperty('--lvl','var(--muted)');
+      for(var i=0;i<5;i++) segs[i].className='';
+      $('pwLabel').textContent = 'পাসওয়ার্ড লিখলে ফলাফল দেখা যাবে';
+      $('sLen').textContent = bn(0); $('sBits').textContent = bn(0)+' বিট'; $('sT1').textContent = '-'; $('sT2').textContent = '-'; $('sT3').textContent = '-';
+      return;
+    }
+    var a = analyze(pw);
+    box.style.setProperty('--lvl', LEVELS[a.level][1]);
+    for(var j=0;j<5;j++) segs[j].className = j<=a.level ? 'on' : '';
+    $('pwLabel').textContent = LEVELS[a.level][0];
+    $('sLen').textContent = bn(a.len)+' অক্ষর';
+    $('sBits').textContent = bn(a.bits)+' বিট';
+    $('sT1').textContent = fmtTime(Math.pow(2,a.bits)/2/1e2);
+    $('sT2').textContent = fmtTime(Math.pow(2,a.bits)/2/1e5);
+    $('sT3').textContent = fmtTime(Math.pow(2,a.bits)/2/1e10);
+    var items = [
+      [a.len>=12, 'কমপক্ষে ১২ অক্ষর (ঠিক আছে)', 'কমপক্ষে ১২ অক্ষর দরকার, দৈর্ঘ্যই সবচেয়ে বেশি কাজে লাগে'],
+      [a.has.upper && a.has.lower, 'ছোট ও বড় হাতের ইংরেজি অক্ষর আছে', 'ছোট ও বড় হাতের অক্ষর মেশান'],
+      [a.has.digit, 'সংখ্যা আছে', 'অন্তত একটি সংখ্যা যোগ করুন'],
+      [a.has.symbol, 'বিশেষ চিহ্ন আছে (যেমন ! # %)', 'একটি বিশেষ চিহ্ন যোগ করুন (যেমন ! # %)'],
+      [!a.exact && !a.contains, 'সাধারণ ও বহুল ব্যবহৃত শব্দ নেই', 'বহুল ব্যবহৃত পাসওয়ার্ড বা শব্দ আছে, হ্যাকাররা প্রথমেই এগুলো চেষ্টা করে'],
+      [!a.repeat && !a.seq, 'একই অক্ষর বা ধারাবাহিক ক্রম (abcd, 1234, qwer) নেই', 'পরপর একই অক্ষর বা ধারাবাহিক ক্রম (abcd, 1234, qwer) আছে']
+    ];
+    items.forEach(function(it){
+      var li = el('li', it[0]?'ok':'no');
+      li.appendChild(el('span','mark', it[0]?'✓':'✗'));
+      li.appendChild(el('span', null, it[0]?it[1]:it[2]));
+      checks.appendChild(li);
+    });
+  }
+  $('pw').addEventListener('input', renderPw);
+  $('toggle').addEventListener('click', function(){
+    var f=$('pw'), show = f.type==='password';
+    f.type = show?'text':'password';
+    this.textContent = show?'লুকান':'দেখান';
+    this.setAttribute('aria-pressed', show?'true':'false');
+  });
+
+  /* Generator: crypto-secure, at least one of each class */
+  var SETS = ['abcdefghijkmnopqrstuvwxyz','ABCDEFGHJKLMNPQRSTUVWXYZ','23456789','!@#$%^&*-_+=?'];
+  function rnd(n){
+    var max = Math.floor(4294967296/n)*n, b = new Uint32Array(1);
+    do{ crypto.getRandomValues(b); }while(b[0]>=max);
+    return b[0]%n;
+  }
+  function generate(len, useSym){
+    var sets = useSym ? SETS : SETS.slice(0,3);
+    var all = sets.join(''), out, ok;
+    if(!(len>=4)) len = 16;
+    do{
+      out = [];
+      for(var i=0;i<len;i++) out.push(all.charAt(rnd(all.length)));
+      var s = out.join('');
+      ok = sets.every(function(set){ return set.split('').some(function(c){ return s.indexOf(c)>-1; }); });
+    }while(!ok);
+    return out.join('');
+  }
+  function regen(){
+    var pw = generate(parseInt($('glen').value,10), $('gsym').checked);
+    $('genout').textContent = pw;
+    $('copymsg').textContent = '';
+    var a = analyze(pw);
+    $('genstat').textContent = 'এই পাসওয়ার্ড: '+LEVELS[a.level][0]+', আনুমানিক '+bn(a.bits)+' বিট এন্ট্রপি।';
+  }
+  $('glen').addEventListener('input', function(){ $('glenv').textContent = this.value; regen(); });
+  $('gsym').addEventListener('change', regen);
+  $('regen').addEventListener('click', regen);
+  $('copy').addEventListener('click', function(){
+    var t = $('genout').textContent, msg = $('copymsg');
+    function fallback(){
+      var r=document.createRange(); r.selectNodeContents($('genout'));
+      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      msg.textContent='লেখাটি সিলেক্ট করা হয়েছে, এখন কপি করুন।';
+    }
+    try{
+      navigator.clipboard.writeText(t).then(function(){ msg.textContent='কপি হয়েছে। পাসওয়ার্ড ম্যানেজারে সেভ করে রাখুন।'; }, fallback);
+    }catch(e){ fallback(); }
+  });
+  regen(); renderPw();
+
+  /* ---------- URL checker ---------- */
+  var BRANDS = [
+    {n:'google', d:['google.com','gmail.com','youtube.com','googleusercontent.com','google.com.bd','goo.gl']},
+    {n:'facebook', d:['facebook.com','fb.com','messenger.com','fb.me']},
+    {n:'instagram', d:['instagram.com']},
+    {n:'whatsapp', d:['whatsapp.com','whatsapp.net']},
+    {n:'microsoft', d:['microsoft.com','live.com','office.com','outlook.com','microsoftonline.com','bing.com']},
+    {n:'apple', d:['apple.com','icloud.com']},
+    {n:'amazon', d:['amazon.com','amazon.in','amazonaws.com']},
+    {n:'paypal', d:['paypal.com','paypal.me']},
+    {n:'netflix', d:['netflix.com']},
+    {n:'github', d:['github.com','githubusercontent.com']},
+    {n:'linkedin', d:['linkedin.com']},
+    {n:'twitter', d:['twitter.com','x.com','t.co']},
+    {n:'telegram', d:['telegram.org','t.me']},
+    {n:'tiktok', d:['tiktok.com']},
+    {n:'dropbox', d:['dropbox.com']},
+    {n:'binance', d:['binance.com']},
+    {n:'bkash', d:['bkash.com']},
+    {n:'nagad', d:['nagad.com.bd']},
+    {n:'upay', d:['upaybd.com']},
+    {n:'dutchbangla', a:['dutchbanglabank','rocket'], d:['dutchbanglabank.com']},
+    {n:'islamibank', a:['islamibankbd'], d:['islamibankbd.com']},
+    {n:'bracbank', d:['bracbank.com']},
+    {n:'easternbank', d:['ebl.com.bd']},
+    {n:'sonalibank', d:['sonalibank.com.bd']},
+    {n:'janatabank', d:['janatabank-bd.com','jb.com.bd']},
+    {n:'agranibank', d:['agranibank.org']},
+    {n:'rupalibank', d:['rupalibank.com.bd']},
+    {n:'pubalibank', a:['pubali','pubalibangla'], d:['pubalibangla.com']},
+    {n:'primebank', d:['primebank.com.bd']},
+    {n:'citybank', a:['thecitybank'], d:['thecitybank.com']},
+    {n:'mutualtrustbank', d:['mutualtrustbank.com']},
+    {n:'southeastbank', d:['southeastbank.com.bd']},
+    {n:'trustbank', d:['trustbank.com.bd']},
+    {n:'bankasia', d:['bankasia-bd.com']},
+    {n:'dhakabank', d:['dhakabankltd.com']},
+    {n:'jamunabank', d:['jamunabankbd.com']},
+    {n:'nrbbank', d:['nrbbankbd.com']},
+    {n:'bangladeshbank', d:['bb.org.bd']},
+    {n:'hsbc', d:['hsbc.com.bd','hsbc.com']}
+  ];
+  var FREEHOST = ['000webhostapp.com','weebly.com','wixsite.com','blogspot.com','netlify.app','vercel.app','pages.dev','web.app','firebaseapp.com','glitch.me','herokuapp.com','ngrok.io','ngrok-free.app','trycloudflare.com','duckdns.org','github.io','sites.google.com','webflow.io','carrd.co','workers.dev'];
+  var SHORT = ['bit.ly','tinyurl.com','t.co','goo.gl','is.gd','cutt.ly','rebrand.ly','shorturl.at','ow.ly','tiny.cc'];
+  var BAD_TLD = ['zip','xyz','top','tk','ml','ga','cf','gq','click','work','support','rest','icu','buzz','monster','country','loan'];
+  var KEYWORDS = ['login','signin','verify','verification','secure','account','update','confirm','banking','wallet','password','suspend','suspended','otp','bonus','gift','prize','recover','unlock'];
+  var SECOND = ['com.bd','co.uk','gov.bd','org.bd','net.bd','edu.bd','ac.bd','co.in','com.au','com.br','co.jp'];
+  function regDomain(host){
+    var p = host.split('.');
+    if(p.length<=2) return host;
+    var l2 = p.slice(-2).join('.');
+    return SECOND.indexOf(l2)>-1 ? p.slice(-3).join('.') : l2;
+  }
+  function lev(a,b){
+    var m=a.length, n=b.length, d=[], i, j;
+    for(i=0;i<=m;i++){ d[i]=[i]; }
+    for(j=0;j<=n;j++){ d[0][j]=j; }
+    for(i=1;i<=m;i++) for(j=1;j<=n;j++){
+      d[i][j] = Math.min(d[i-1][j]+1, d[i][j-1]+1, d[i-1][j-1]+(a.charAt(i-1)===b.charAt(j-1)?0:1));
+    }
+    return d[m][n];
+  }
+  function normHost(s){ return leet(s.toLowerCase()).replace(/rn/g,'m').replace(/vv/g,'w'); }
+
+  function analyzeUrl(raw){
+    var s = raw.trim();
+    if(!s) return null;
+    var finds = [], score = 0;
+    function add(sev, pts, title, detail){ finds.push({sev:sev, title:title, detail:detail}); score += pts; }
+
+    if(/^(javascript|data|vbscript|file):/i.test(s)){
+      return { score:100, finds:[{sev:'high', title:'বিপজ্জনক লিংক ধরন', detail:'এই লিংক কোনো ওয়েবসাইটে নয়, বরং আপনার ব্রাউজারে কোড চালাতে পারে। কখনো ক্লিক বা পেস্ট করবেন না।'}], parts:null };
+    }
+    var hadScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(s);
+    var u;
+    try{ u = new URL(hadScheme ? s : 'https://'+s); }catch(e){ return { error:true }; }
+    var host = u.hostname.toLowerCase();
+    if(!host || (host.indexOf('.')<0 && host.charAt(0)!=='[')) return { error:true };
+
+    if(hadScheme && u.protocol==='http:') add('mid',15,'HTTPS নেই','লিংকটি http দিয়ে শুরু। ডেটা এনক্রিপ্ট হয় না, তাই লগইন বা পেমেন্টের জন্য ঝুঁকিপূর্ণ।');
+    var isIp = /^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.charAt(0)==='[';
+    if(isIp) add('high',30,'ডোমেইন নামের বদলে আইপি ঠিকানা','বৈধ কোম্পানি সাধারণত নিজের ডোমেইন নাম ব্যবহার করে, সংখ্যার ঠিকানা নয়।');
+    if(/@/.test(s.split('?')[0].replace(/^[a-z]+:\/\//i,'').split('/')[0])) add('high',25,'লিংকের ভেতরে @ চিহ্ন','@ এর আগের অংশ ব্রাউজার উপেক্ষা করে। আসল গন্তব্য থাকে @ এর পরে, যা অনেক সময় ভুল বোঝানোর জন্য ব্যবহার হয়।');
+    if(host.indexOf('xn--')>-1 || /[^\x00-\x7f]/.test(s.replace(/^[a-z]+:\/\//i,'').split('/')[0])) add('high',30,'অস্বাভাবিক অক্ষর (হোমোগ্রাফ আক্রমণ)','দেখতে ইংরেজি অক্ষরের মতো কিন্তু ভিন্ন ভাষার অক্ষর দিয়ে নকল ঠিকানা বানানো হতে পারে।');
+
+    var reg = isIp ? host : regDomain(host);
+    var regParts = reg.split('.');
+    var tld = host.split('.').pop();
+    var subCount = isIp ? 0 : host.split('.').length - regParts.length;
+    var regLabel = regParts[0];
+
+    if(!isIp && subCount>=3) add('mid',15,'অনেকগুলো সাবডোমেইন','ঠিকানায় '+bn(subCount)+'টি সাবডোমেইন আছে। আসল ডোমেইন শেষের দিকে থাকে, সামনের অংশ দেখে বিভ্রান্ত হবেন না।');
+    if(BAD_TLD.indexOf(tld)>-1) add('mid',15,'ঝুঁকিপূর্ণ ডোমেইন শেষাংশ (.'+tld+')','এই ধরনের সস্তা বা ফ্রি ডোমেইন ফিশিংয়ে বেশি দেখা যায়।');
+    if(SHORT.indexOf(reg)>-1) add('mid',25,'শর্টেনার লিংক','আসল গন্তব্য লুকানো আছে। খোলার আগে অন্য কোনো টুলে বা বিশ্বস্ত সূত্রে গন্তব্য যাচাই করুন।');
+    if(!isIp && (regLabel.split('-').length-1)>=2) add('mid',10,'ডোমেইনে অনেক হাইফেন','নকল সাইটের নাম প্রায়ই "paypal-secure-login" ধরনের হয়।');
+    if(s.length>90) add('low',8,'লিংক অস্বাভাবিক লম্বা','দীর্ঘ লিংকে অনেক সময় আসল ঠিকানা লুকানো থাকে।');
+    if(u.port && u.port!=='80' && u.port!=='443') add('mid',10,'অস্বাভাবিক পোর্ট ('+u.port+')','সাধারণ ওয়েবসাইট এমন পোর্ট ব্যবহার করে না।');
+    if(/[?&][^=]*=https?(:|%3a)/i.test(u.search) || /https?:\/\//i.test(u.pathname)) add('mid',10,'লিংকের ভেতরে আরেকটি লিংক','অন্য সাইটে পাঠিয়ে দেওয়ার (রিডাইরেক্ট) কৌশল হতে পারে।');
+
+    if(FREEHOST.indexOf(reg)>-1) add('mid',15,'ফ্রি হোস্টিং সাবডোমেইন','এই ধরনের ফ্রি প্ল্যাটফর্মে যে কেউ সাইট খুলতে পারে, তাই ফিশিং সাইট প্রায়ই এখানে থাকে। নামে কোনো প্রতিষ্ঠানের নাম থাকলেও এটি তাদের সাইট নাও হতে পারে।');
+    var pe = u.pathname.toLowerCase();
+    if(/\.(apk|exe|msi|scr|bat|jar|vbs|ps1|dmg)$/.test(pe)) add('high',25,'সরাসরি অ্যাপ বা ফাইল ডাউনলোড','লিংকটি সরাসরি ইনস্টলযোগ্য ফাইল নামায়। নকল বিকাশ বা নগদ অ্যাপ (.apk) ছড়ানোর কৌশল খুব প্রচলিত। শুধু অফিসিয়াল অ্যাপ স্টোর থেকে ইনস্টল করুন।');
+    else if(/\.(zip|rar|7z)$/.test(pe)) add('mid',10,'কম্প্রেসড ফাইল ডাউনলোড','অচেনা উৎস থেকে আসা জিপ বা আর্কাইভ ফাইল খোলার আগে সতর্ক থাকুন।');
+
+    var hay = (host+u.pathname).toLowerCase();
+    var kw = KEYWORDS.filter(function(k){ return hay.indexOf(k)>-1; });
+    if(kw.length) add('low',Math.min(20,kw.length*8),'সন্দেহজনক শব্দ আছে','লিংকে এই শব্দগুলো পাওয়া গেছে: '+kw.join(', ')+'। এগুলো একা সমস্যা নয়, তবে ফিশিং লিংকে প্রায়ই থাকে।');
+
+    var official = null, brandHit = false, govOk = false, i, q, t;
+    var tokens = [], tokensNorm = [], nh = '', rl = '';
+    if(!isIp){
+      var subpart = host.length>reg.length ? host.slice(0, host.length-reg.length-1) : '';
+      rl = (FREEHOST.indexOf(reg)>-1 && subpart ? subpart : regLabel).toLowerCase();
+      tokens = rl.split(/[-_.]/);
+      nh = normHost(rl);
+      tokensNorm = nh.split(/[-_.]/);
+      if(/\.(gov|mil)\.bd$/.test(reg)){
+        govOk = true;
+        finds.unshift({sev:'ok', title:'সরকারি ডোমেইন (.gov.bd)', detail:reg+' শুধু বাংলাদেশ সরকারের অনুমোদিত প্রতিষ্ঠান নিবন্ধন করতে পারে।'});
+      }
+      if(!govOk){
+        for(i=0;i<BRANDS.length;i++){ if(BRANDS[i].d.indexOf(reg)>-1 && FREEHOST.indexOf(reg)<0){ official = BRANDS[i]; break; } }
+      }
+      if(!govOk && !official){
+        var dotted = '.'+host+'.';
+        for(i=0;i<BRANDS.length && !brandHit;i++){
+          for(q=0;q<BRANDS[i].d.length;q++){
+            if(dotted.indexOf('.'+BRANDS[i].d[q]+'.')>-1){
+              add('high',40,'অফিসিয়াল ঠিকানা সাবডোমেইন হিসেবে বসানো','ঠিকানার ভেতরে '+BRANDS[i].d[q]+' দেখা যাচ্ছে, কিন্তু সাইটের আসল ডোমেইন '+reg+'। এটি একটি পরিচিত প্রতারণার কৌশল।');
+              brandHit = true; break;
+            }
+          }
+        }
+      }
+      if(!govOk && !official && !brandHit){
+        var weak = null;
+        for(i=0;i<BRANDS.length && !brandHit;i++){
+          var names = [BRANDS[i].n].concat(BRANDS[i].a||[]);
+          for(q=0;q<names.length && !brandHit;q++){
+            var nm = names[q];
+            if(nm.length<4) continue;
+            if(nh.indexOf(nm)>-1 && rl.indexOf(nm)<0){
+              add('high',35,'"'+BRANDS[i].n+'" নামের বানান বদলে নকল করা','ডোমেইনে সংখ্যা বা অক্ষর বদলে '+BRANDS[i].n+' এর মতো দেখানো হয়েছে, কিন্তু সাইটের আসল ডোমেইন '+reg+'।');
+              brandHit = true;
+            } else if(tokensNorm.indexOf(nm)>-1){
+              add('high',35,'"'+BRANDS[i].n+'" নাম আছে, কিন্তু অফিসিয়াল ডোমেইন নয়','এই সাইটের আসল ডোমেইন '+reg+'। '+BRANDS[i].n+' এর অফিসিয়াল ঠিকানা এটি নয়। ব্র্যান্ডের নাম ব্যবহার করে বিশ্বাস অর্জনের চেষ্টা হতে পারে।');
+              brandHit = true;
+            } else if(nh.indexOf(nm)>-1){
+              var near = tokensNorm.some(function(tk){ return tk!==nm && tk.indexOf(nm)>-1 && tk.length-nm.length<=2; });
+              if(near){
+                add('high',35,'"'+BRANDS[i].n+'" এর নকল বানানের মতো','ডোমেইনের নাম '+BRANDS[i].n+' এর সাথে সামান্য অক্ষর যোগ করে বানানো। আসল ডোমেইন '+reg+' এই প্রতিষ্ঠানের অফিসিয়াল ঠিকানা নয়।');
+                brandHit = true;
+              } else if(!weak) weak = BRANDS[i].n;
+            } else if(nm.length>=5){
+              for(t=0;t<tokensNorm.length;t++){
+                var tk = tokensNorm[t];
+                if(tk.length>=4 && tk!==nm && lev(tk,nm)<=(nm.length<=7?1:2)){
+                  add('high',35,'"'+BRANDS[i].n+'" এর নকল বানানের মতো','"'+tk+'" শব্দটি '+nm+' এর খুব কাছাকাছি, যা টাইপো-স্কোয়াটিং নামে পরিচিত।');
+                  brandHit = true; break;
+                }
+              }
+            }
+          }
+        }
+        if(!brandHit && weak) add('low',12,'"'+weak+'" নামের অংশ আছে','ডোমেইনের নামে '+weak+' শব্দটি আছে, অথচ এটি তাদের অফিসিয়াল ডোমেইন নয়। সাইটটি আসলেই তাদের কি না নিশ্চিত হয়ে নিন।');
+        if(tokens.indexOf('gov')>-1 || tokens.indexOf('govt')>-1){
+          add('high',25,'সরকারি নামের মতো, কিন্তু .gov.bd নয়','বাংলাদেশের সরকারি ওয়েবসাইট .gov.bd দিয়ে শেষ হয়। এই ঠিকানা সরকারি নয়।');
+        } else if(['nid','nbr','passport','birthreg'].some(function(x){ return tokens.indexOf(x)>-1; })){
+          add('mid',15,'সরকারি সেবার নাম ব্যবহার','এনআইডি, পাসপোর্ট বা কর সংক্রান্ত নাম আছে, অথচ ডোমেইন সরকারি নয়। অফিসিয়াল সাইট .gov.bd দিয়ে শেষ হয়।');
+        }
+      }
+    }
+    if(official && finds.every(function(f){ return f.sev==='low'; })){
+      score = Math.max(0, score-10);
+      finds.unshift({sev:'ok', title:'অফিসিয়াল ডোমেইন মিলেছে', detail:reg+' হলো '+official.n+' এর পরিচিত ডোমেইন। তবে সাবডোমেইন ও পাথের দিকেও নজর রাখুন।'});
+    }
+    if(!finds.length) finds.push({sev:'ok', title:'সাধারণ ঝুঁকির কোনো চিহ্ন পাওয়া যায়নি', detail:'লিংকের গঠনে প্রচলিত ফিশিং কৌশলের লক্ষণ নেই। তবুও সাইটের খ্যাতি যাচাই হয়নি।'});
+
+    var path = (u.pathname==='/' && !u.search && !u.hash) ? '' : u.pathname+u.search+u.hash;
+    return {
+      score: Math.min(100, score), finds: finds,
+      parts: { proto:u.protocol+'//', sub: isIp?'':host.slice(0, host.length-reg.length), reg: reg, rest:(u.port?':'+u.port:'')+path }
+    };
+  }
+
+  function levelOf(score){
+    if(score>=45) return ['উচ্চ ঝুঁকি, সম্ভবত ফেক','var(--bad)'];
+    if(score>=20) return ['সন্দেহজনক, সতর্ক থাকুন','var(--warn)'];
+    return ['সম্ভবত নিরাপদ, তবুও সতর্ক থাকুন','var(--good)'];
+  }
+  var SEVTXT = {high:'গুরুতর', mid:'মাঝারি', low:'সামান্য', ok:'ভালো'};
+
+  function renderUrl(){
+    var out = $('urlResult');
+    out.textContent = '';
+    var r = analyzeUrl($('url').value);
+    if(!r) return;
+    if(r.error){
+      out.appendChild(el('p','note','এটি বৈধ লিংকের মতো দেখাচ্ছে না। পুরো ঠিকানাটি কপি করে আবার চেষ্টা করুন।'));
+      return;
+    }
+    var lv = levelOf(r.score);
+    var card = el('div','vcard'); card.style.setProperty('--lvl', lv[1]); card.style.setProperty('--w', r.score+'%');
+    card.appendChild(el('strong', null, lv[0]));
+    var bar = el('div','bar'); bar.appendChild(document.createElement('i')); card.appendChild(bar);
+    card.appendChild(el('span','sub','সন্দেহ স্কোর: '+bn(r.score)+'/'+bn(100)));
+    out.appendChild(card);
+
+    if(r.parts){
+      var wrap = el('div');
+      wrap.appendChild(el('h3',null,'লিংকের গঠন'));
+      var an = el('div','anat');
+      an.appendChild(el('span','proto', r.parts.proto));
+      if(r.parts.sub) an.appendChild(el('span','sub', r.parts.sub));
+      an.appendChild(el('mark','reg', r.parts.reg));
+      an.appendChild(el('span','path', r.parts.rest));
+      wrap.appendChild(an);
+      wrap.appendChild(el('p','legend','হাইলাইট করা অংশটিই সাইটের আসল ডোমেইন। এটিই ঠিক করে সাইটটি কার।'));
+      out.appendChild(wrap);
+    }
+    var fw = el('div');
+    fw.appendChild(el('h3',null,'যা পাওয়া গেছে'));
+    var ul = el('ul','finds');
+    r.finds.forEach(function(f){
+      var li = document.createElement('li');
+      li.appendChild(el('span','pill '+f.sev, SEVTXT[f.sev]));
+      li.appendChild(el('b',null,f.title));
+      li.appendChild(el('p',null,f.detail));
+      ul.appendChild(li);
+    });
+    fw.appendChild(ul);
+    out.appendChild(fw);
+  }
+  $('urlForm').addEventListener('submit', function(e){ e.preventDefault(); renderUrl(); });
+
+  var EXAMPLES = ['https://www.google.com/','http://paypa1-secure-login.xyz/verify?account=1','http://192.168.0.7/bkash/login','https://accounts.google.com.verify-user.top/signin'];
+  EXAMPLES.forEach(function(x){
+    var b = el('button','chip',x); b.type='button';
+    b.addEventListener('click', function(){ $('url').value = x; renderUrl(); });
+    $('chips').appendChild(b);
+  });
+  $('url').value = EXAMPLES[1]; renderUrl();
+
+  /* ---------- Message checker ---------- */
+  var MSG_RULES = [
+    {sev:'high', pts:30, title:'ওটিপি, পিন বা পাসওয়ার্ড চাওয়া হচ্ছে',
+     detail:'কোনো ব্যাংক, বিকাশ, নগদ বা সরকারি প্রতিষ্ঠান ফোন, এসএমএস বা লিংকের মাধ্যমে আপনার পিন বা ওটিপি চায় না। এগুলো কাউকে দেবেন না।',
+     test:function(t){
+       var word = /(otp|\bpin\b|পিন|ওটিপি|পাসওয়ার্ড|password|verification code|ভেরিফিকেশন কোড|সিকিউরিটি কোড|security code)/i.test(t);
+       var ask = /(share|give|send|enter|provide|confirm|verify|দিন|দিতে|দিয়ে|বলুন|পাঠান|পাঠাতে|শেয়ার|লিখুন|জানান|কনফার্ম|ভেরিফাই)/i.test(t);
+       var warn = /(do not share|don't share|never share|কাউকে (বলবেন )?না|কাউকে দেবেন না|শেয়ার করবেন না)/i.test(t);
+       return word && ask && !warn;
+     }},
+    {sev:'mid', pts:15, title:'অ্যাকাউন্ট বন্ধ বা ব্লকের ভয় দেখানো',
+     detail:'অ্যাকাউন্ট বন্ধ হয়ে যাবে বলে ভয় দেখিয়ে দ্রুত কিছু করাতে চাওয়া স্ক্যামের খুব পরিচিত ধরন।',
+     test:function(t){ return /(বন্ধ হয়ে যাবে|ব্লক হয়ে যাবে|বন্ধ করে দেওয়া হবে|লক হয়ে|suspended|deactivated|will be (closed|blocked|suspended|locked|terminated)|account (is |has been )?(closed|blocked|suspended|locked|limited))/i.test(t); }},
+    {sev:'mid', pts:10, title:'তাড়াহুড়ো করানো হচ্ছে',
+     detail:'"এখনই" বা "২৪ ঘণ্টার মধ্যে" ধরনের চাপ দিয়ে ভাবার সময় কেড়ে নেওয়া হয়।',
+     test:function(t){ return /(urgent|immediately|right now|asap|within \d+ ?(hours|hrs|hour|minutes|mins|days)|(২৪|৪৮|[0-9]+) ?(ঘণ্টা|ঘন্টা|hours)|এখনই|এখনি|এক্ষুনি|জরুরি|জরুরী|অবিলম্বে|আজই)/i.test(t); }},
+    {sev:'mid', pts:20, title:'লটারি, পুরস্কার বা বোনাসের লোভ',
+     detail:'না চাইতেই পুরস্কার বা বোনাস পাওয়ার খবর প্রায় সবসময়ই প্রতারণা।',
+     test:function(t){ return /(you (have )?won|winner|lottery|prize|jackpot|congratulations|cashback|bonus|giveaway|লটারি|পুরস্কার|বিজয়ী|অভিনন্দন|ক্যাশব্যাক|বোনাস|উপহার|জিতেছেন|জিতে নিন)/i.test(t); }},
+    {sev:'mid', pts:20, title:'টাকা পাঠাতে বা ফি দিতে বলা হচ্ছে',
+     detail:'পুরস্কার, চাকরি বা রিফান্ডের জন্য আগে ফি বা টাকা পাঠাতে বলা হলে সেটি প্রতারণা।',
+     test:function(t){ return /(processing fee|registration fee|advance (payment|fee)|send money|cash ?out|ক্যাশ ?আউট|সেন্ড ?মানি|টাকা পাঠান|ফি (দিন|জমা)|চার্জ (দিন|জমা)|রিচার্জ করুন|রিফান্ড)/i.test(t); }},
+    {sev:'mid', pts:15, title:'সহজ আয়ের চাকরির প্রলোভন',
+     detail:'ঘরে বসে সহজে বেশি আয়ের প্রস্তাব অনেক সময় প্রতারণার ফাঁদ।',
+     test:function(t){ return /(work from home|part[- ]?time job|online job|earn \$?\d+|পার্ট ?টাইম|ঘরে বসে আয়|ঘরে বসে ইনকাম|দৈনিক [০-৯0-9]+ ?টাকা)/i.test(t); }},
+    {sev:'low', pts:10, title:'গোপন রাখতে বলা হচ্ছে',
+     detail:'কাউকে না বলতে বলা প্রতারকদের কৌশল, যাতে আপনি অন্য কারো পরামর্শ না নেন।',
+     test:function(t){ return /(don't tell|do not tell|keep (it )?secret|কাউকে বলবেন না|গোপন রাখ)/i.test(t); }},
+    {sev:'low', pts:8, title:'পরিচিত প্রতিষ্ঠানের নাম ব্যবহার',
+     detail:'বিকাশ, নগদ, ব্যাংক বা সরকারি সংস্থার নাম ব্যবহার করে বিশ্বাস অর্জনের চেষ্টা হতে পারে। প্রেরক সত্যিই তারা কি না যাচাই করুন।',
+     test:function(t){ return /(bkash|বিকাশ|nagad|নগদ|rocket|রকেট|bangladesh bank|বাংলাদেশ ব্যাংক|btrc|বিটিআরসি|police|পুলিশ|\bnid\b|এনআইডি|customs|কাস্টমস|\bdhl\b|fedex|ব্যাংক|\bbank\b)/i.test(t); }},
+    {sev:'low', pts:8, title:'অচেনা নম্বরে কল বা হোয়াটসঅ্যাপ করতে বলা',
+     detail:'মেসেজে দেওয়া নম্বরে যোগাযোগ না করে প্রতিষ্ঠানের অফিসিয়াল হেল্পলাইনে নিজে ফোন করুন।',
+     test:function(t){ return /(call|কল|ফোন|যোগাযোগ|whatsapp|হোয়াটসঅ্যাপ)/i.test(t) && /(\+?8801\d{9}|01\d{9}|\+\d{10,13})/.test(t); }},
+    {sev:'low', pts:5, title:'নাম ছাড়া সাধারণ সম্বোধন',
+     detail:'"প্রিয় গ্রাহক" ধরনের সম্বোধন ব্যবহার হয় কারণ প্রেরক আপনার নাম জানে না।',
+     test:function(t){ return /(dear (customer|user|account holder|valued)|প্রিয় (গ্রাহক|ব্যবহারকারী))/i.test(t); }}
+  ];
+  function extractLinks(t){
+    var re = /(?:https?:\/\/|www\.)[^\s<>"'()]+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9-]+)*\.(?:com|net|org|xyz|top|click|info|bd|me|ly|link|site|online|shop|live|app|icu|cc|tk|ml|ga|cf|gq|work|support|rest|buzz|co)(?:\/[^\s<>"'()]*)?/gi;
+    var m = t.match(re) || [], out = [], seen = {};
+    m.forEach(function(x){
+      x = x.replace(/[.,;:!?।]+$/,'');
+      var k = x.toLowerCase();
+      if(x && !seen[k]){ seen[k]=1; out.push(x); }
+    });
+    return out.slice(0,5);
+  }
+  function analyzeMsg(text){
+    var t = text.trim();
+    if(!t) return null;
+    var finds = [], score = 0;
+    MSG_RULES.forEach(function(r){
+      if(r.test(t)){ finds.push({sev:r.sev, title:r.title, detail:r.detail}); score += r.pts; }
+    });
+    var links = extractLinks(t).map(function(l){ return {raw:l, res:analyzeUrl(l)}; }).filter(function(x){ return x.res && !x.res.error; });
+    var worst = 0;
+    links.forEach(function(x){ worst = Math.max(worst, x.res.score); });
+    if(worst>=45){
+      finds.push({sev:'high', title:'মেসেজের লিংক ফিশিং-এর মতো', detail:'নিচের লিংক বিশ্লেষণে গুরুতর সন্দেহের কারণ পাওয়া গেছে। লিংকে ক্লিক করবেন না।'});
+      score += 30;
+    } else if(worst>=20){
+      finds.push({sev:'mid', title:'মেসেজের লিংক সন্দেহজনক', detail:'নিচের লিংক বিশ্লেষণে সন্দেহের কারণ আছে। অফিসিয়াল অ্যাপ বা ওয়েবসাইটে নিজে গিয়ে যাচাই করুন।'});
+      score += 15;
+    }
+    if(!finds.length) finds.push({sev:'ok', title:'প্রচলিত স্ক্যামের লক্ষণ পাওয়া যায়নি', detail:'মেসেজে সাধারণ প্রতারণার কোনো চিহ্ন ধরা পড়েনি। তবুও প্রেরককে চিনতে না পারলে সতর্ক থাকুন।'});
+    return {score:Math.min(100, score), finds:finds, links:links};
+  }
+  function levelOfMsg(score){
+    if(score>=45) return ['স্ক্যামের সম্ভাবনা বেশি','var(--bad)'];
+    if(score>=20) return ['সন্দেহজনক, সতর্ক থাকুন','var(--warn)'];
+    return ['স্পষ্ট স্ক্যামের লক্ষণ নেই, তবুও সতর্ক থাকুন','var(--good)'];
+  }
+  function renderMsg(){
+    var out = $('msgResult');
+    out.textContent = '';
+    var r = analyzeMsg($('msg').value);
+    if(!r) return;
+    var lv = levelOfMsg(r.score);
+    var card = el('div','vcard'); card.style.setProperty('--lvl', lv[1]); card.style.setProperty('--w', r.score+'%');
+    card.appendChild(el('strong', null, lv[0]));
+    var bar = el('div','bar'); bar.appendChild(document.createElement('i')); card.appendChild(bar);
+    card.appendChild(el('span','sub','সন্দেহ স্কোর: '+bn(r.score)+'/'+bn(100)));
+    out.appendChild(card);
+    var fw = el('div');
+    fw.appendChild(el('h3',null,'যা পাওয়া গেছে'));
+    var ul = el('ul','finds');
+    r.finds.forEach(function(f){
+      var li = document.createElement('li');
+      li.appendChild(el('span','pill '+f.sev, SEVTXT[f.sev]));
+      li.appendChild(el('b',null,f.title));
+      li.appendChild(el('p',null,f.detail));
+      ul.appendChild(li);
+    });
+    fw.appendChild(ul);
+    out.appendChild(fw);
+    if(r.links.length){
+      var lw = el('div');
+      lw.appendChild(el('h3',null,'মেসেজে পাওয়া লিংক'));
+      var box = el('div','links');
+      r.links.forEach(function(x){
+        var row = el('div','linkrow');
+        var top = el('div','top');
+        top.appendChild(el('code',null,x.raw));
+        var sc = x.res.score;
+        top.appendChild(el('span','pill '+(sc>=45?'high':sc>=20?'mid':'ok'), sc>=45?'ঝুঁকিপূর্ণ':sc>=20?'সন্দেহজনক':'স্পষ্ট ঝুঁকি নেই'));
+        row.appendChild(top);
+        var first = x.res.finds[0];
+        if(first) row.appendChild(el('p',null,first.title+'। '+first.detail));
+        box.appendChild(row);
+      });
+      lw.appendChild(box);
+      out.appendChild(lw);
+    }
+  }
+  $('msgForm').addEventListener('submit', function(e){ e.preventDefault(); renderMsg(); });
+  $('msgClear').addEventListener('click', function(){ $('msg').value=''; $('msgResult').textContent=''; $('msg').focus(); });
+  var MSG_EXAMPLES = [
+    ['অ্যাকাউন্ট বন্ধের ভয়', 'প্রিয় গ্রাহক, আপনার বিকাশ অ্যাকাউন্ট ২৪ ঘণ্টার মধ্যে বন্ধ হয়ে যাবে। এখনই পিন ও ওটিপি দিয়ে ভেরিফাই করুন: http://bkash-verify.top/login'],
+    ['লটারির লোভ', 'Congratulations! You have won a 50,000 Tk lottery. Send 500 Tk processing fee to claim: bit.ly/xyz123'],
+    ['আসল ওটিপি মেসেজ', 'Your OTP is 482913. Do not share this code with anyone.']
+  ];
+  MSG_EXAMPLES.forEach(function(x){
+    var b = el('button','chip',x[0]); b.type='button';
+    b.addEventListener('click', function(){ $('msg').value = x[1]; renderMsg(); });
+    $('msgChips').appendChild(b);
+  });
+  $('msg').value = MSG_EXAMPLES[0][1]; renderMsg();
+
+})();
+</script>
